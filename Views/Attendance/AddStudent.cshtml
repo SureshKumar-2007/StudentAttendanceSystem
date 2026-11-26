@@ -1,0 +1,44 @@
+﻿@model StudentAttendanceSystem.Models.Student
+@{
+    ViewData["Title"] = "Add Student";
+}
+
+<div class="container mt-4">
+    <div class="app-header">
+        <h2 class="mb-0">Add New Student</h2>
+        <p>Enroll a student so they appear in attendance sheets and percentage reports</p>
+    </div>
+
+    <div class="panel-card">
+        <form asp-action="AddStudent" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label asp-for="EnrollmentNo" class="form-label fw-semibold"></label>
+                <input asp-for="EnrollmentNo" class="form-control" placeholder="e.g., 92400103999" />
+                <span asp-validation-for="EnrollmentNo" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label fw-semibold"></label>
+                <input asp-for="FullName" class="form-control" placeholder="Enter student full name" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ClassName" class="form-label fw-semibold"></label>
+                <input asp-for="ClassName" class="form-control" placeholder="e.g., 5EC1" />
+                <span asp-validation-for="ClassName" class="text-danger small"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success px-4 fw-semibold">Save Student</button>
+                <a asp-action="Index" class="btn btn-outline-secondary px-4">Back to Summary</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,69 @@
+﻿@{
+    ViewData["Title"] = "Login";
+    var selectedRole = ViewBag.SelectedRole as string ?? "Faculty";
+}
+
+<div class="container mt-5" style="max-width: 500px;">
+    <div class="app-header mb-3">
+        <h3 class="mb-1">Attendance System Login</h3>
+        <p class="mb-0">Sign in as Faculty or Student</p>
+    </div>
+
+    <div class="panel-card">
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Error</div>
+        }
+
+        <form asp-controller="Account" asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Login As</label>
+                <select id="roleSelect" name="role" class="form-select" onchange="toggleRoleFields()">
+                    @if (selectedRole == "Student")
+                    {
+                        <option value="Faculty">Faculty</option>
+                        <option value="Student" selected>Student</option>
+                    }
+                    else
+                    {
+                        <option value="Faculty" selected>Faculty</option>
+                        <option value="Student">Student</option>
+                    }
+                </select>
+            </div>
+
+            <div id="facultyFields">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Username</label>
+                    <input type="text" name="username" class="form-control" autocomplete="username" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Password</label>
+                    <input type="password" name="password" class="form-control" autocomplete="current-password" />
+                </div>
+            </div>
+
+            <div id="studentFields" style="display: none;">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Enrollment Number</label>
+                    <input type="text" name="enrollmentNo" class="form-control" />
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">Login</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleRoleFields() {
+            var role = document.getElementById("roleSelect").value;
+            document.getElementById("facultyFields").style.display = (role === "Faculty") ? "block" : "none";
+            document.getElementById("studentFields").style.display = (role === "Student") ? "block" : "none";
+        }
+        toggleRoleFields();
+    </script>
+}

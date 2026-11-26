@@ -1,0 +1,65 @@
+﻿@using StudentAttendanceSystem.ViewModels
+@model List<AttendanceSummaryViewModel>
+@{
+    ViewData["Title"] = "Attendance Summary";
+}
+
+<div class="container mt-4">
+    <div class="app-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h2 class="mb-0">Student Attendance Management System</h2>
+            <p>Track class attendance, monitor participation, and view live percentages</p>
+        </div>
+        <a asp-action="Mark" class="btn btn-light fw-semibold text-primary">+ Mark Attendance</a>
+    </div>
+
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success rounded-3">@TempData["Message"]</div>
+    }
+
+    <div class="panel-card">
+        <form method="get" asp-action="Index" class="row g-2 mb-3 align-items-center">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold text-muted small mb-1">Filter by Subject</label>
+                <select name="subjectId" asp-items="ViewBag.Subjects" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Subjects</option>
+                </select>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Enrollment No</th>
+                        <th>Student Name</th>
+                        <th>Class</th>
+                        <th>Attended / Total</th>
+                        <th>Attendance Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var badgeClass = item.Percentage >= 75
+                            ? "pct-high"
+                            : item.Percentage >= 65
+                                ? "pct-mid"
+                                : "pct-low";
+
+                        <tr>
+                            <td>@item.EnrollmentNo</td>
+                            <td>@item.FullName</td>
+                            <td>@item.ClassName</td>
+                            <td>@item.AttendedClasses / @item.TotalClasses</td>
+                            <td>
+                                <span class="badge-pct @badgeClass">@item.Percentage%</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

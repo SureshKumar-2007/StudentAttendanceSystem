@@ -1,0 +1,60 @@
+﻿@using StudentAttendanceSystem.Models
+@using StudentAttendanceSystem.ViewModels
+@model IEnumerable<AttendanceSummaryViewModel>
+
+@{
+    var student = ViewBag.Student as Student;
+    int overallAttended = ViewBag.OverallAttended ?? 0;
+    int overallTotal = ViewBag.OverallTotal ?? 0;
+    double overallPct = ViewBag.OverallPercentage ?? 0.0;
+    string overallBadge = overallPct >= 75 ? "att-high" :
+                          overallPct >= 50 ? "att-medium" : "att-low";
+}
+
+<h2>My Attendance</h2>
+
+@if (student != null)
+{
+    <div class="card mb-4 p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h5 class="mb-1">@student.FullName</h5>
+                <div class="text-muted">
+                    Enrollment No: <strong>@student.EnrollmentNo</strong> | Class: <strong>@student.ClassName</strong>
+                </div>
+            </div>
+            <div class="text-end">
+                <div class="small text-muted">Overall Attendance</div>
+                <span class="att-badge @overallBadge">
+                    @overallAttended / @overallTotal (@overallPct.ToString("0.0")%)
+                </span>
+            </div>
+        </div>
+    </div>
+}
+
+<table class="table table-bordered attendance-table">
+    <thead>
+        <tr>
+            <th>Subject Code</th>
+            <th>Subject</th>
+            <th>Attended / Total</th>
+            <th>Percentage</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.EnrollmentNo</td>
+                <td>@item.FullName</td>
+                <td>@item.AttendedClasses / @item.TotalClasses</td>
+                <td>
+                    <span class="att-badge @item.BadgeCssClass">
+                        @item.Percentage.ToString("0.0")%
+                    </span>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
