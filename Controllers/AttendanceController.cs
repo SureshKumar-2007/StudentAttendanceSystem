@@ -19,6 +19,11 @@ public class AttendanceController : Controller
     private string? CurrentRole => HttpContext.Session.GetString("Role");
     private int? CurrentStudentId => HttpContext.Session.GetInt32("StudentId");
 
+    /// <summary>
+    /// Server-side authorization guard.
+    /// Ensures only authenticated Faculty can access management and marking actions.
+    /// Unauthenticated users are sent to Login; Students are redirected to MyAttendance.
+    /// </summary>
     private IActionResult? EnsureFaculty()
     {
         if (string.IsNullOrEmpty(CurrentRole))
@@ -30,14 +35,75 @@ public class AttendanceController : Controller
         return null;
     }
 
-    // GET: /Attendance?subjectId=2  -> Faculty summary, optionally for one subject
-    public async Task<IActionResult> Index(int? subjectId)
+    /// <summary>
+    /// Faculty Attendance Summary Dashboard.
+    /// Supports optional Subject, Date Range (fromDate/toDate), and Below 75% Only filters.
+    /// Executes a single efficient LINQ projection querying total and attended counts.
+    /// </summary>
+    public async Task<IActionResult> Index(int? subjectId, DateTime? fromDate, DateTime? toDate, bool below75Only = false)
     {
         var guard = EnsureFaculty();
         if (guard != null) return guard;
 
         await LoadSubjectsAsync(subjectId);
+        DateTime? from = fromDate?.Date;
+        DateTime? to = toDate?.Date;
         bool all = !subjectId.HasValue;
+        int targetSubjectId = subjectId.GetValueOrDefault();
+        DateTime fromVal = from.GetValueOrDefault();
+        DateTime toVal = to.GetValueOrDefault();
+
+        // LINQ Projection: Evaluates TotalClasses and AttendedClasses directly in the database
+        var summary = await _context.Students
+            .OrderBy(s => s.EnrollmentNo)
+            .Select(s => new AttendanceSummaryViewModel
+            {
+                StudentId = s.StudentId,
+                EnrollmentNo = s.EnrollmentNo,
+                FullName = s.FullName,
+                ClassName = s.ClassName,
+                TotalClasses = s.AttendanceRecords
+                    .Count(r => (all || r.SubjectId == targetSubjectId) &&
+                                (!from.HasValue || r.AttendanceDate >= fromVal) &&
+                                (!to.HasValue || r.AttendanceDate <= toVal)),
+                AttendedClasses = s.AttendanceRecords
+                    .Count(r => r.IsPresent &&
+                                (all || r.SubjectId == targetSubjectId) &&
+                                (!from.HasValue || r.AttendanceDate >= fromVal) &&
+                                (!to.HasValue || r.AttendanceDate <= toVal))
+            })
+            .ToListAsync();
+
+        // In-memory filter for Below 75% threshold
+        if (below75Only)
+        {
+            summary = summary.Where(s => s.Percentage < 75.0).ToList();
+        }
+
+        ViewBag.SelectedSubjectId = subjectId;
+        ViewBag.FromDate = from?.ToString("yyyy-MM-dd");
+        ViewBag.ToDate = to?.ToString("yyyy-MM-dd");
+        ViewBag.Below75Only = below75Only;
+
+        return View(summary);
+    }
+
+    /// <summary>
+    /// Exports the filtered attendance summary as a downloadable CSV file.
+    /// Strictly adheres to active Subject, Date Range, and Below 75% filters.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> ExportCsv(int? subjectId, DateTime? fromDate, DateTime? toDate, bool below75Only = false)
+    {
+        var guard = EnsureFaculty();
+        if (guard != null) return guard;
+
+        DateTime? from = fromDate?.Date;
+        DateTime? to = toDate?.Date;
+        bool all = !subjectId.HasValue;
+        int targetSubjectId = subjectId.GetValueOrDefault();
+        DateTime fromVal = from.GetValueOrDefault();
+        DateTime toVal = to.GetValueOrDefault();
 
         var summary = await _context.Students
             .OrderBy(s => s.EnrollmentNo)
@@ -48,17 +114,62 @@ public class AttendanceController : Controller
                 FullName = s.FullName,
                 ClassName = s.ClassName,
                 TotalClasses = s.AttendanceRecords
-                    .Count(r => all || r.SubjectId == subjectId),
+                    .Count(r => (all || r.SubjectId == targetSubjectId) &&
+                                (!from.HasValue || r.AttendanceDate >= fromVal) &&
+                                (!to.HasValue || r.AttendanceDate <= toVal)),
                 AttendedClasses = s.AttendanceRecords
                     .Count(r => r.IsPresent &&
-                                (all || r.SubjectId == subjectId))
+                                (all || r.SubjectId == targetSubjectId) &&
+                                (!from.HasValue || r.AttendanceDate >= fromVal) &&
+                                (!to.HasValue || r.AttendanceDate <= toVal))
             })
             .ToListAsync();
 
-        return View(summary);
+        if (below75Only)
+        {
+            summary = summary.Where(s => s.Percentage < 75.0).ToList();
+        }
+
+        // Build RFC 4180 compliant CSV stream
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Enrollment No,Student Name,Class,Attended Classes,Total Classes,Attendance Percentage,Status");
+
+        foreach (var item in summary)
+        {
+            sb.AppendLine(string.Join(",",
+                EscapeCsv(item.EnrollmentNo),
+                EscapeCsv(item.FullName),
+                EscapeCsv(item.ClassName),
+                item.AttendedClasses,
+                item.TotalClasses,
+                $"{item.Percentage:0.0}%",
+                EscapeCsv(item.StatusText)
+            ));
+        }
+
+        string dateSuffix = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var fileName = $"Attendance_Summary_{dateSuffix}.csv";
+        var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+        return File(bytes, "text/csv", fileName);
     }
 
-    // GET: /Attendance/MyAttendance -> Student view (overall + subject-wise)
+    /// <summary>
+    /// Escapes special CSV characters (commas, quotes, newlines) to prevent format breaking.
+    /// </summary>
+    private static string EscapeCsv(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
+        {
+            return $"\"{value.Replace("\"", "\"\"")}\"";
+        }
+        return value;
+    }
+
+    /// <summary>
+    /// Student Attendance View with strict session isolation.
+    /// Students cannot see other students' records because the query binds exclusively to CurrentStudentId.
+    /// </summary>
     public async Task<IActionResult> MyAttendance()
     {
         if (string.IsNullOrEmpty(CurrentRole))
@@ -67,6 +178,7 @@ public class AttendanceController : Controller
         if (CurrentRole == "Faculty")
             return RedirectToAction(nameof(Index));
 
+        // Enforce student session isolation
         if (!CurrentStudentId.HasValue)
         {
             HttpContext.Session.Clear();
@@ -86,10 +198,12 @@ public class AttendanceController : Controller
             .OrderBy(s => s.SubjectId)
             .ToListAsync();
 
+        // Load attendance records ONLY for the authenticated student
         var records = await _context.AttendanceRecords
             .Where(r => r.StudentId == student.StudentId)
             .ToListAsync();
 
+        // Calculate subject-wise breakdown in memory
         var subjectBreakdown = subjects.Select(subj =>
         {
             var subjRecords = records.Where(r => r.SubjectId == subj.SubjectId).ToList();
@@ -150,6 +264,10 @@ public class AttendanceController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Loads the daily attendance sheet for a chosen subject and date.
+    /// Pre-populates checkboxes from existing database records if already marked, or defaults to Present (true).
+    /// </summary>
     // GET: /Attendance/Mark?subjectId=2&date=2026-11-20
     public async Task<IActionResult> Mark(int? subjectId, DateTime? date)
     {
@@ -165,6 +283,7 @@ public class AttendanceController : Controller
 
         if (subjectId.HasValue)
         {
+            // Fetch existing attendance records into a dictionary for O(1) status lookup by StudentId
             var existing = await _context.AttendanceRecords
                 .Where(r => r.SubjectId == subjectId &&
                             r.AttendanceDate == model.AttendanceDate)
@@ -180,7 +299,8 @@ public class AttendanceController : Controller
                 })
                 .ToListAsync();
 
-            foreach (var item in model.Students)   // default: Present
+            // Default to Present unless an existing record marks the student Absent
+            foreach (var item in model.Students)
             {
                 item.IsPresent =
                     !existing.TryGetValue(item.StudentId, out var p) || p;
@@ -189,6 +309,10 @@ public class AttendanceController : Controller
         return View(model);
     }
 
+    /// <summary>
+    /// Saves attendance using an UPSERT strategy (Update existing record, or Insert new record).
+    /// Prevents duplicate entries on the database level via the unique composite index.
+    /// </summary>
     // POST: /Attendance/Mark  (upsert: update existing, insert new)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Mark(MarkAttendanceViewModel model)
@@ -203,19 +327,22 @@ public class AttendanceController : Controller
         }
 
         var date = model.AttendanceDate.Date;
+
+        // Fetch existing records for this subject and date into memory
         var existing = await _context.AttendanceRecords
             .Where(r => r.SubjectId == model.SubjectId && r.AttendanceDate == date)
             .ToDictionaryAsync(r => r.StudentId);
 
+        // Perform UPSERT: If record exists in dictionary -> update IsPresent; otherwise -> add new entity
         foreach (var item in model.Students)
         {
             if (existing.TryGetValue(item.StudentId, out var record))
             {
-                record.IsPresent = item.IsPresent;                  // update
+                record.IsPresent = item.IsPresent;                  // UPDATE
             }
             else
             {
-                _context.AttendanceRecords.Add(new AttendanceRecord // insert
+                _context.AttendanceRecords.Add(new AttendanceRecord // INSERT
                 {
                     StudentId = item.StudentId,
                     SubjectId = model.SubjectId,
@@ -229,7 +356,7 @@ public class AttendanceController : Controller
         {
             await _context.SaveChangesAsync();
         }
-        catch (DbUpdateException)   // unique composite index violated
+        catch (DbUpdateException)   // Safety catch if the unique composite index is violated concurrently
         {
             TempData["Error"] = "Attendance already exists for this date.";
             return RedirectToAction(nameof(Mark), new

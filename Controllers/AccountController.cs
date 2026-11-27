@@ -4,6 +4,10 @@ using StudentAttendanceSystem.Data;
 
 namespace StudentAttendanceSystem.Controllers;
 
+/// <summary>
+/// Handles user authentication, session role initialization, and logout for Faculty and Students.
+/// Utilizes HttpContext.Session for lightweight state management without heavy identity tables.
+/// </summary>
 public class AccountController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -14,6 +18,7 @@ public class AccountController : Controller
     }
 
     // GET: /Account/Login
+    // Redirects already-authenticated users to their respective dashboards based on session role.
     [HttpGet]
     public IActionResult Login()
     {
@@ -28,11 +33,14 @@ public class AccountController : Controller
     }
 
     // POST: /Account/Login
+    // Validates credentials and writes Role, UserName, and StudentId into HttpContext.Session.
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(string role, string? username, string? password, string? enrollmentNo)
     {
+        // Clear previous session state on every login attempt to prevent role leakage
         HttpContext.Session.Clear();
 
+        // 1. FACULTY AUTHENTICATION: Verified against configured faculty credentials
         if (role == "Faculty")
         {
             var cleanUser = username?.Trim() ?? string.Empty;
@@ -50,6 +58,7 @@ public class AccountController : Controller
             return View();
         }
 
+        // 2. STUDENT AUTHENTICATION: Verified against existing Student record by Enrollment Number
         if (role == "Student")
         {
             var cleanEnrollment = enrollmentNo?.Trim() ?? string.Empty;
@@ -70,6 +79,7 @@ public class AccountController : Controller
                 return View();
             }
 
+            // Store StudentId in session; strictly isolates subsequent queries to this student's data
             HttpContext.Session.SetString("Role", "Student");
             HttpContext.Session.SetInt32("StudentId", student.StudentId);
             HttpContext.Session.SetString("UserName", student.FullName);
@@ -81,6 +91,7 @@ public class AccountController : Controller
     }
 
     // GET & POST: /Account/Logout
+    // Clears the entire session and redirects back to Login.
     [HttpGet, HttpPost]
     public IActionResult Logout()
     {

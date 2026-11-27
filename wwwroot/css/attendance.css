@@ -1,114 +1,523 @@
-﻿:root {
-    --bg-page: #f4f7fb;
+﻿/* ==========================================================================
+   Student Attendance Management System - Modern UI Stylesheet
+   ========================================================================== */
+
+:root {
+    --bg-page: #f8fafc;
     --card-bg: #ffffff;
-    --text-dark: #1e293b;
+    --text-dark: #0f172a;
     --text-muted: #64748b;
+    --text-light: #94a3b8;
+    
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --primary-border: #bfdbfe;
+    
+    --success: #059669;
+    --success-hover: #047857;
+    --success-soft: #ecfdf5;
+    --success-border: #a7f3d0;
+    --success-text: #065f46;
+    
+    --warning: #d97706;
+    --warning-hover: #b45309;
+    --warning-soft: #fffbeb;
+    --warning-border: #fde68a;
+    --warning-text: #92400e;
+    
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --danger-text: #991b1b;
+    
     --border-light: #e2e8f0;
+    --border-subtle: #f1f5f9;
+    
+    /* Consistent modern layered shadows */
+    --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+    --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+    --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-full: 9999px;
 }
 
 body {
     background-color: var(--bg-page);
     color: var(--text-dark);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
+
+/* ==========================================================================
+   Header & Banner
+   ========================================================================== */
 
 .app-header {
-    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
     color: #ffffff;
-    padding: 1.5rem;
-    border-radius: 14px;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+    padding: 1.75rem 2rem;
+    border-radius: var(--radius-lg);
+    margin-bottom: 1.75rem;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.25), 0 8px 10px -6px rgba(37, 99, 235, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+    overflow: hidden;
 }
 
-    .app-header p {
-        margin: 0.25rem 0 0;
-        color: #dbeafe;
-        font-size: 0.95rem;
-    }
+.app-header::after {
+    content: "";
+    position: absolute;
+    right: -2rem;
+    top: -2rem;
+    width: 14rem;
+    height: 14rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+}
+
+.app-header h2, .app-header h3 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+}
+
+.app-header p {
+    margin: 0.35rem 0 0;
+    color: #dbeafe;
+    font-size: 0.95rem;
+}
+
+/* ==========================================================================
+   Cards & Panels with Consistent Shadows
+   ========================================================================== */
 
 .panel-card {
     background: var(--card-bg);
     border: 1px solid var(--border-light);
-    border-radius: 14px;
-    padding: 1.5rem;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    box-shadow: var(--shadow-md);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    margin-bottom: 1.75rem;
 }
 
-.custom-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0 8px;
+.panel-card:hover {
+    box-shadow: var(--shadow-lg);
 }
 
-    .custom-table thead th {
-        background-color: #eef2ff;
-        color: #1e3a8a;
-        font-weight: 600;
-        padding: 0.85rem 1rem;
-        border: none;
-    }
+.card {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    background: #ffffff;
+}
 
-    .custom-table tbody tr {
-        background-color: #ffffff;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
+.card:hover {
+    box-shadow: var(--shadow-md);
+}
 
-        .custom-table tbody tr:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
-        }
+/* Stat KPI Cards */
+.stat-card {
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
 
-    .custom-table tbody td {
-        padding: 0.9rem 1rem;
-        border-top: 1px solid var(--border-light);
-        border-bottom: 1px solid var(--border-light);
-        vertical-align: middle;
-    }
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
 
-        .custom-table tbody td:first-child {
-            border-left: 1px solid var(--border-light);
-            border-top-left-radius: 10px;
-            border-bottom-left-radius: 10px;
-            font-weight: 600;
-            color: #0f172a;
-        }
+.stat-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
 
-        .custom-table tbody td:last-child {
-            border-right: 1px solid var(--border-light);
-            border-top-right-radius: 10px;
-            border-bottom-right-radius: 10px;
-        }
+.stat-icon.primary { background-color: var(--primary-soft); color: var(--primary); }
+.stat-icon.success { background-color: var(--success-soft); color: var(--success); }
+.stat-icon.warning { background-color: var(--warning-soft); color: var(--warning); }
+.stat-icon.danger { background-color: var(--danger-soft); color: var(--danger); }
 
-.badge-pct {
-    display: inline-block;
-    padding: 0.35rem 0.75rem;
-    border-radius: 999px;
-    font-weight: 600;
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text-dark);
+}
+
+.stat-label {
     font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 0.25rem;
 }
 
-.pct-high {
-    background-color: #dcfce7;
-    color: #166534;
+/* ==========================================================================
+   Filter Bars
+   ========================================================================== */
+
+.filter-card {
+    background: #f8fafc;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-xs);
 }
 
-.pct-mid {
-    background-color: #fef3c7;
-    color: #92400e;
+.filter-label {
+    font-size: 0.775rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+    display: block;
 }
 
-.pct-low {
-    background-color: #fee2e2;
-    color: #991b1b;
+.filter-control {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    background-color: #ffffff;
+    color: var(--text-dark);
 }
 
-.big-checkbox {
-    width: 1.25rem;
+.filter-control:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    outline: none;
+}
+
+.filter-switch {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-top: 1.85rem;
+}
+
+.filter-switch .form-check-input {
+    width: 2.25rem;
     height: 1.25rem;
     cursor: pointer;
-    accent-color: #16a34a;
+}
+
+.filter-switch .form-check-input:checked {
+    background-color: var(--danger);
+    border-color: var(--danger);
+}
+
+.active-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #e2e8f0;
+    color: #334155;
+}
+
+/* ==========================================================================
+   Distinct Pill Badges (.att-high / .att-medium / .att-low)
+   ========================================================================== */
+
+.att-badge, .badge-pct {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.825rem;
+    font-weight: 600;
+    border-radius: var(--radius-full);
+    letter-spacing: 0.01em;
+    line-height: 1.25;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.att-badge::before, .badge-pct::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* High Attendance: 75% and above */
+.att-high, .pct-high {
+    background-color: var(--success-soft) !important;
+    color: var(--success-text) !important;
+    border: 1px solid var(--success-border) !important;
+    box-shadow: 0 1px 2px rgba(5, 150, 105, 0.08);
+}
+
+.att-high::before, .pct-high::before {
+    background-color: var(--success);
+    box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2);
+}
+
+/* Medium Attendance: 50% to 74.9% */
+.att-medium, .pct-mid, .pct-medium {
+    background-color: var(--warning-soft) !important;
+    color: var(--warning-text) !important;
+    border: 1px solid var(--warning-border) !important;
+    box-shadow: 0 1px 2px rgba(217, 119, 6, 0.08);
+}
+
+.att-medium::before, .pct-mid::before, .pct-medium::before {
+    background-color: var(--warning);
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+}
+
+/* Low Attendance: below 50% */
+.att-low, .pct-low {
+    background-color: var(--danger-soft) !important;
+    color: var(--danger-text) !important;
+    border: 1px solid var(--danger-border) !important;
+    box-shadow: 0 1px 2px rgba(220, 38, 38, 0.08);
+}
+
+.att-low::before, .pct-low::before {
+    background-color: var(--danger);
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+}
+
+/* ==========================================================================
+   Polished Mobile & Desktop Tables
+   ========================================================================== */
+
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-light);
+    background-color: #ffffff;
+}
+
+.table-responsive::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 3px;
+}
+
+.custom-table, .attendance-table {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.custom-table thead th, .attendance-table thead th {
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 0.775rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 1rem 1.15rem;
+    border-top: none;
+    border-bottom: 1px solid var(--border-light);
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.custom-table tbody tr, .attendance-table tbody tr {
+    background-color: #ffffff;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.custom-table tbody tr:hover, .attendance-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.custom-table tbody td, .attendance-table tbody td {
+    padding: 1rem 1.15rem;
+    border-top: none;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-dark);
+    font-size: 0.925rem;
+    vertical-align: middle;
+}
+
+.custom-table tbody tr:last-child td, .attendance-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.student-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: #e0e7ff;
+    color: #3730a3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-right: 0.75rem;
+    flex-shrink: 0;
+}
+
+.code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    color: #334155;
+    display: inline-block;
+}
+
+/* Mini Progress Bar */
+.progress-thin {
+    height: 6px;
+    background-color: #e2e8f0;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    width: 100%;
+    min-width: 80px;
+    max-width: 140px;
+}
+
+.progress-thin .progress-bar {
+    border-radius: var(--radius-full);
+    transition: width 0.4s ease;
+}
+
+.bg-att-high { background-color: var(--success) !important; }
+.bg-att-medium { background-color: var(--warning) !important; }
+.bg-att-low { background-color: var(--danger) !important; }
+
+/* Checkbox & Quick Toggle Controls */
+.big-checkbox {
+    width: 1.35rem;
+    height: 1.35rem;
+    cursor: pointer;
+    accent-color: var(--success);
+    border-radius: 4px;
+    transition: transform 0.1s ease;
+}
+
+.big-checkbox:hover {
+    transform: scale(1.1);
+}
+
+.quick-toggle-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    background-color: #f8fafc;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    margin-bottom: 1.25rem;
+}
+
+.btn-toggle-present {
+    color: #065f46;
+    background-color: #d1fae5;
+    border: 1px solid #a7f3d0;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease;
+}
+
+.btn-toggle-present:hover {
+    background-color: #a7f3d0;
+    color: #064e3b;
+}
+
+.btn-toggle-absent {
+    color: #991b1b;
+    background-color: #fee2e2;
+    border: 1px solid #fecaca;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease;
+}
+
+.btn-toggle-absent:hover {
+    background-color: #fecaca;
+    color: #7f1d1d;
+}
+
+/* ==========================================================================
+   Responsive Mobile Adjustments
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    .app-header {
+        padding: 1.25rem 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+    
+    .panel-card {
+        padding: 1.15rem;
+        border-radius: var(--radius-md);
+    }
+    
+    .filter-card {
+        padding: 1rem;
+    }
+    
+    .filter-switch {
+        padding-top: 0.5rem;
+    }
+    
+    .custom-table thead th, .attendance-table thead th {
+        padding: 0.75rem 0.85rem;
+        font-size: 0.725rem;
+    }
+    
+    .custom-table tbody td, .attendance-table tbody td {
+        padding: 0.75rem 0.85rem;
+        font-size: 0.85rem;
+    }
+    
+    .quick-toggle-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .quick-toggle-bar .d-flex {
+        width: 100%;
+        justify-content: space-between;
+    }
 }

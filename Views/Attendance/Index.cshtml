@@ -2,64 +2,240 @@
 @model List<AttendanceSummaryViewModel>
 @{
     ViewData["Title"] = "Attendance Summary";
+    int totalStudents = Model.Count;
+    int highStanding = Model.Count(m => m.Percentage >= 75);
+    int lowStanding = Model.Count(m => m.Percentage < 75);
+    double avgPct = Model.Any() ? Math.Round(Model.Average(m => m.Percentage), 1) : 0;
+    bool hasActiveFilters = ViewBag.SelectedSubjectId != null || !string.IsNullOrEmpty(ViewBag.FromDate as string) || !string.IsNullOrEmpty(ViewBag.ToDate as string) || (ViewBag.Below75Only == true);
 }
 
-<div class="container mt-4">
+<div class="container mt-2">
+    <!-- Header -->
     <div class="app-header d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
-            <h2 class="mb-0">Student Attendance Management System</h2>
-            <p>Track class attendance, monitor participation, and view live percentages</p>
+            <h2 class="mb-1">Student Attendance Dashboard</h2>
+            <p>Track student attendance, filter performance records, and export reports</p>
         </div>
-        <a asp-action="Mark" class="btn btn-light fw-semibold text-primary">+ Mark Attendance</a>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a asp-action="Mark" class="btn btn-light fw-semibold text-primary shadow-sm px-3">
+                + Mark Attendance
+            </a>
+            <a asp-action="AddStudent" class="btn btn-outline-light fw-semibold px-3">
+                + Add Student
+            </a>
+        </div>
     </div>
 
+    <!-- Flash Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-xs" role="alert">
+            <strong>Success:</strong> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-xs" role="alert">
+            <strong>Notice:</strong> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
     @if (TempData["Message"] != null)
     {
-        <div class="alert alert-success rounded-3">@TempData["Message"]</div>
+        <div class="alert alert-info alert-dismissible fade show rounded-3 shadow-xs" role="alert">
+            @TempData["Message"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
 
-    <div class="panel-card">
-        <form method="get" asp-action="Index" class="row g-2 mb-3 align-items-center">
-            <div class="col-md-4">
-                <label class="form-label fw-semibold text-muted small mb-1">Filter by Subject</label>
-                <select name="subjectId" asp-items="ViewBag.Subjects" class="form-select" onchange="this.form.submit()">
-                    <option value="">All Subjects</option>
-                </select>
+    <!-- KPI Summary Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon primary">&#128101;</div>
+                <div>
+                    <div class="stat-value">@totalStudents</div>
+                    <div class="stat-label">Students Listed</div>
+                </div>
             </div>
-        </form>
-
-        <div class="table-responsive">
-            <table class="custom-table">
-                <thead>
-                    <tr>
-                        <th>Enrollment No</th>
-                        <th>Student Name</th>
-                        <th>Class</th>
-                        <th>Attended / Total</th>
-                        <th>Attendance Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-                        var badgeClass = item.Percentage >= 75
-                            ? "pct-high"
-                            : item.Percentage >= 65
-                                ? "pct-mid"
-                                : "pct-low";
-
-                        <tr>
-                            <td>@item.EnrollmentNo</td>
-                            <td>@item.FullName</td>
-                            <td>@item.ClassName</td>
-                            <td>@item.AttendedClasses / @item.TotalClasses</td>
-                            <td>
-                                <span class="badge-pct @badgeClass">@item.Percentage%</span>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
         </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon success">&#10004;</div>
+                <div>
+                    <div class="stat-value">@highStanding</div>
+                    <div class="stat-label">Good (&ge; 75%)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon danger">&#9888;</div>
+                <div>
+                    <div class="stat-value">@lowStanding</div>
+                    <div class="stat-label">Below 75% Alert</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon warning">&#128202;</div>
+                <div>
+                    <div class="stat-value">@avgPct%</div>
+                    <div class="stat-label">Average Attendance</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Panel -->
+    <div class="panel-card">
+        <!-- Clean Filter Bar -->
+        <div class="filter-card">
+            <form method="get" asp-action="Index" id="filterForm">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-3">
+                        <label class="filter-label">Subject</label>
+                        <select name="subjectId" asp-items="ViewBag.Subjects" class="form-select filter-control">
+                            <option value="">All Subjects</option>
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <label class="filter-label">From Date</label>
+                        <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control filter-control" />
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <label class="filter-label">To Date</label>
+                        <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control filter-control" />
+                    </div>
+
+                    <div class="col-12 col-md-2">
+                        <div class="form-check form-switch filter-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="below75Only" name="below75Only" value="true" @(ViewBag.Below75Only == true ? "checked" : "") />
+                            <label class="form-check-label fw-semibold text-danger small" for="below75Only">
+                                Below 75% Only
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-3 d-flex gap-2 justify-content-md-end flex-wrap">
+                        <button type="submit" class="btn btn-primary fw-semibold px-3 flex-grow-1 flex-md-grow-0">
+                            Apply
+                        </button>
+                        @if (hasActiveFilters)
+                        {
+                            <a asp-action="Index" class="btn btn-outline-secondary px-3">
+                                Reset
+                            </a>
+                        }
+                        <!-- Export CSV Button (respecting active filters) -->
+                        <button type="submit" formaction="@Url.Action("ExportCsv")" formmethod="get" class="btn btn-outline-success fw-semibold px-3 d-inline-flex align-items-center gap-1">
+                            <span>&#128190;</span> Export CSV
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            @if (hasActiveFilters)
+            {
+                <div class="mt-3 pt-2 border-top d-flex align-items-center gap-2 flex-wrap">
+                    <span class="small text-muted fw-semibold">Active Filters:</span>
+                    @if (ViewBag.SelectedSubjectId != null)
+                    {
+                        <span class="active-filter-chip">Subject Selected</span>
+                    }
+                    @if (!string.IsNullOrEmpty(ViewBag.FromDate as string))
+                    {
+                        <span class="active-filter-chip">From: @ViewBag.FromDate</span>
+                    }
+                    @if (!string.IsNullOrEmpty(ViewBag.ToDate as string))
+                    {
+                        <span class="active-filter-chip">To: @ViewBag.ToDate</span>
+                    }
+                    @if (ViewBag.Below75Only == true)
+                    {
+                        <span class="active-filter-chip bg-danger text-white">Below 75% Only</span>
+                    }
+                    <a asp-action="Index" class="small text-danger ms-2 text-decoration-none">&times; Clear all</a>
+                </div>
+            }
+        </div>
+
+        <!-- Attendance Summary Table -->
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Enrollment No</th>
+                            <th>Student Name</th>
+                            <th>Class</th>
+                            <th>Attended / Total</th>
+                            <th>Attendance Progress</th>
+                            <th>Status Badge</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var initial = !string.IsNullOrEmpty(item.FullName) ? item.FullName.Substring(0, 1).ToUpper() : "?";
+                            var progressColorClass = item.Percentage >= 75 ? "bg-att-high" :
+                                                    item.Percentage >= 50 ? "bg-att-medium" : "bg-att-low";
+
+                            <tr>
+                                <td>
+                                    <span class="code-pill">@item.EnrollmentNo</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <span class="student-avatar">@initial</span>
+                                        <div>
+                                            <div class="fw-semibold text-dark">@item.FullName</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-secondary border">@item.ClassName</span>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-dark">@item.AttendedClasses</span>
+                                    <span class="text-muted">/ @item.TotalClasses</span>
+                                    <span class="small text-muted ms-1">classes</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress-thin flex-grow-1">
+                                            <div class="progress-bar @progressColorClass" style="width: @item.Percentage%;"></div>
+                                        </div>
+                                        <span class="small fw-semibold text-muted">@item.Percentage%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="att-badge @item.BadgeCssClass">
+                                        @item.Percentage.ToString("0.0")% &bull; @item.StatusText
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <div class="fs-1 text-muted mb-2">&#128269;</div>
+                <h5 class="fw-bold text-dark">No Students Found</h5>
+                <p class="text-muted mb-3">No student attendance records match the selected filter criteria.</p>
+                @if (hasActiveFilters)
+                {
+                    <a asp-action="Index" class="btn btn-outline-primary px-4 rounded-pill">Reset Filters</a>
+                }
+            </div>
+        }
     </div>
 </div>

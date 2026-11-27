@@ -3,6 +3,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace StudentAttendanceSystem.Models
 {
+    /// <summary>
+    /// Represents an individual attendance record for a student in a specific subject on a specific date.
+    /// A unique composite index on (StudentId, SubjectId, AttendanceDate) is enforced in ApplicationDbContext.
+    /// </summary>
     public class AttendanceRecord
     {
         [Key]
@@ -21,6 +25,7 @@ namespace StudentAttendanceSystem.Models
         [Display(Name = "Present")]
         public bool IsPresent { get; set; }
 
+        // Navigation properties
         [ForeignKey(nameof(StudentId))]
         public Student? Student { get; set; }
 
